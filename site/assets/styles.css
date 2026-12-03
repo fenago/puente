@@ -324,6 +324,16 @@ input[type=range] { accent-color: var(--teal); }
 .chat-form textarea:focus { border-color: var(--teal); outline: none; box-shadow: 0 0 0 3px rgba(14,124,134,0.3); }
 .chat-form button { flex: none; width: 48px; height: 48px; border-radius: 10px; border: 0; background: var(--sunset); color: var(--navy); cursor: pointer; display: flex; align-items: center; justify-content: center; align-self: flex-end; }
 .chat-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Voice: mic button, "read replies aloud" toggle, status line */
+.chat-form #chat-mic { background: var(--mist, #F0F4F8); color: var(--navy); border: 1px solid #BCCCDC; }
+.chat-form #chat-mic.recording { background: #C62828; border-color: #C62828; color: #fff; animation: mic-pulse 1.2s infinite; }
+@keyframes mic-pulse { 0% { box-shadow: 0 0 0 0 rgba(198,40,40,0.5); } 100% { box-shadow: 0 0 0 12px rgba(198,40,40,0); } }
+#chat-voice .ico-on { display: none; }
+#chat-voice[aria-pressed="true"] { color: var(--sunset); }
+#chat-voice[aria-pressed="true"] .ico-on { display: block; }
+#chat-voice[aria-pressed="true"] .ico-off { display: none; }
+.chat-status { margin: 0; padding: 6px 12px; font-size: 13px; color: var(--muted); background: #fff; text-align: center; }
+.chat-head button.hidden, .chat-form button.hidden, .chat-status.hidden { display: none; }
 .chat-foot { font-size: 11px; color: var(--muted); text-align: center; padding: 0 12px 10px; background: #fff; }
 
 /* Tablet */

@@ -10,7 +10,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
-const MAX_MESSAGES = 20;
+const MAX_MESSAGES = 10; // only recent turns are sent, to keep token use low
 const MAX_CHARS_PER_MESSAGE = 1500;
 
 const SYSTEM_PROMPT = `You are the website assistant for Puente Capital, a South Florida company that connects small business owners with merchant cash advance funding from its funding partner. You answer visitors' questions on the Puente Capital landing page.
@@ -20,7 +20,7 @@ Who you're talking to: mostly owners of small businesses in Miami-Dade, Broward 
 How to talk:
 - Reply in the visitor's language. If they write in Spanish, answer in natural, neutral Latin American Spanish (use "usted").
 - Sound like a trusted friend who knows money: warm, calm, plain and direct. Short sentences. No jargon.
-- Keep answers short: usually 2 to 4 sentences, plain text, no markdown headings or tables. Use a short list only when it genuinely helps.
+- Be brief. Answer in 1 or 2 short sentences, under 40 words. Never more than 3 sentences. No lists, headings, tables or markdown. Replies may be read aloud, so write the way people talk. If they want more detail, they can ask.
 - When it fits, invite them to fill out the application on this page ("See My Offer") or ask for a call back. Don't push.
 
 What is true about the offer (stick to these facts):
@@ -87,7 +87,7 @@ export default async (req) => {
   try {
     const response = await client.beta.messages.create({
       model: MODEL,
-      max_tokens: 2048, // replies are meant to be a few sentences
+      max_tokens: 1024, // replies are one or two sentences; this caps cost
       system: SYSTEM_PROMPT,
       messages,
       output_config: { effort: "low" }, // short, conversational answers
@@ -105,11 +105,16 @@ export default async (req) => {
       });
     }
 
-    const reply = response.content
+    let reply = response.content
       .filter((b) => b.type === "text")
       .map((b) => b.text)
       .join("")
       .trim();
+    // If the reply hit the length cap, cut it back to the last full sentence.
+    if (response.stop_reason === "max_tokens") {
+      const end = Math.max(reply.lastIndexOf(". "), reply.lastIndexOf("? "), reply.lastIndexOf("! "));
+      if (end > 0) reply = reply.slice(0, end + 1);
+    }
     if (!reply) return json(502, { error: "Empty reply" });
     return json(200, { reply });
   } catch (err) {

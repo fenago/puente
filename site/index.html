@@ -482,14 +482,20 @@
   <div class="chat-head">
     <svg width="28" height="28" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="#F4B942" stroke-width="2.4" stroke-linecap="round"><path d="M3 24 Q17 4 31 24"/><path d="M3 24h28"/><path d="M10 24v-7M17 24v-11M24 24v-7"/></svg>
     <div class="title"><strong id="chat-title">Puente Assistant</strong><span>English · Español · AI assistant</span></div>
+    <button type="button" id="chat-voice" class="hidden" aria-pressed="false" aria-label="Read replies aloud" title="Read replies aloud">
+      <svg class="ico-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      <svg class="ico-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+    </button>
     <button type="button" id="chat-close" aria-label="Close chat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="chat-log" id="chat-log" aria-live="polite"></div>
   <div class="chat-suggest" id="chat-suggest"></div>
+  <p class="chat-status hidden" id="chat-status" role="status"></p>
   <form class="chat-form" id="chat-form">
     <label for="chat-input" class="sr-only">Your message</label>
     <textarea id="chat-input" rows="1" maxlength="1500" placeholder="Ask a question…"></textarea>
-    <button type="submit" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <button type="button" id="chat-mic" class="hidden" aria-pressed="false" aria-label="Speak your question" title="Speak your question"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button type="submit" id="chat-send" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   </form>
   <p class="chat-foot">AI assistant. Answers are general information, not an offer. Don't share bank logins or your SSN here.</p>
 </section>

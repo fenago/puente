@@ -8,6 +8,7 @@ The site is deployed **manually** to Netlify. This file is the context for how i
 |---|---|
 | `site/` | The landing page Netlify publishes: plain HTML, CSS and JavaScript, with no build step. |
 | `site/assets/config.js` | Phone number and WhatsApp number. Fill these in before launch. |
+| `netlify/functions/transcribe.mjs`, `speak.mjs` | Voice: speech to text and text to speech through Deepgram, at `/api/transcribe` and `/api/speak`. |
 | `netlify/functions/chat.mjs` | The Claude chat assistant's server code. It runs on Netlify at `/api/chat`, so the API key never reaches the browser. |
 | `netlify.toml` | Netlify settings: publish `site/`, functions in `netlify/functions`, Node 22, security headers. |
 | `package.json` | One dependency, the official Anthropic SDK (`@anthropic-ai/sdk`), used by the chat function. |
@@ -21,6 +22,8 @@ Netlify: **Site configuration → Environment variables → Add a variable**
 | Name | Required | Value |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Yes | Your Anthropic API key (from the Claude Console, console.anthropic.com → API Keys). Mark it **secret** and make sure its scope includes **Functions**. |
+| `DEEPGRAM_API_KEY` | For voice | Your Deepgram API key. Powers talking to the assistant (`/api/transcribe`) and hearing replies (`/api/speak`). Mark it **secret**, scope **Functions**. Without it, typing still works. |
+| `DEEPGRAM_VOICE_EN` / `DEEPGRAM_VOICE_ES` | No | Change the reply voices. Defaults: `aura-2-thalia-en` and `aura-2-selena-es`. |
 | `CLAUDE_MODEL` | No | Overrides the chat model. Defaults to `claude-opus-5-5`. A cheaper model such as `claude-sonnet-5-5` or `claude-haiku-5-5` will cost less per conversation. |
 
 After adding or changing a variable, redeploy so the function picks it up.
@@ -77,3 +80,9 @@ Then open http://localhost:8888. `npm run check` runs the banned-words check fro
 - [ ] The 90-second explainer video. The video card links to "How It Works" until it exists.
 - [ ] A "Check My Status" funding tracker (left out of the nav until it exists).
 - [ ] Set a monthly spend limit for the API key in the Claude Console, since the chat is public.
+
+## Voice and cost notes
+
+- In the chat, the mic button records a question (up to 30 seconds) and the speaker button in the header turns spoken replies on or off. Using the mic turns spoken replies on.
+- Replies are kept to 1 or 2 short sentences, and only the last 10 messages are sent to Claude, to keep token use low.
+- Voice was tested with mocked Deepgram responses only. Check it once on the live site (a phone and a laptop).

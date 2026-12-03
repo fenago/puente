@@ -289,6 +289,7 @@
     input.focus();
   }
   function closeChat() {
+    stopAudio();
     panel.classList.add("hidden");
     launcher.classList.remove("hidden");
     launcher.setAttribute("aria-expanded", "false");
@@ -310,7 +311,7 @@
     history.push({ role: "user", content: text });
     input.value = "";
     input.style.height = "";
-    chatForm.querySelector("button").disabled = true;
+    $("#chat-send").disabled = true;
     var typing = addMsg("assistant", "");
     typing.innerHTML = "<span class=\"typing\" aria-label=\"Typing\"><i></i><i></i><i></i></span>";
 
@@ -320,20 +321,21 @@
     fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: payload.slice(-20), lang: currentLang })
+      body: JSON.stringify({ messages: payload.slice(-10), lang: currentLang })
     }).then(function (res) {
       return res.json().then(function (data) { return { ok: res.ok, data: data }; });
     }).then(function (r) {
       if (!r.ok || !r.data.reply) throw new Error((r.data && r.data.error) || "No reply");
       typing.textContent = r.data.reply;
       history.push({ role: "assistant", content: r.data.reply });
+      speak(r.data.reply);
     }).catch(function () {
       typing.remove();
       history.pop(); // drop the unanswered user turn so roles keep alternating
       addMsg("error", copy[currentLang].error);
     }).then(function () {
       busy = false;
-      chatForm.querySelector("button").disabled = false;
+      $("#chat-send").disabled = false;
       log.scrollTop = log.scrollHeight;
       input.focus();
     });
@@ -346,4 +348,73 @@
     input.style.height = "";
     input.style.height = Math.min(input.scrollHeight, 120) + "px";
   });
+  /* ---------- Voice: speak to the assistant and hear replies (Deepgram) ---------- */
+  var micBtn = $("#chat-mic");
+  var voiceBtn = $("#chat-voice");
+  var statusEl = $("#chat-status");
+  var player = new Audio();
+  var voiceOn = false;
+  var voiceLang = null; // language detected from the visitor's speech
+  var recorder = null, chunks = [], stopTimer = null;
+  var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+
+  function setStatus(t) { statusEl.textContent = t || ""; statusEl.classList.toggle("hidden", !t); }
+  function setVoice(on) { voiceOn = on; voiceBtn.setAttribute("aria-pressed", on ? "true" : "false"); if (!on) stopAudio(); }
+  function stopAudio() { try { player.pause(); } catch (e) {} }
+  voiceBtn.classList.remove("hidden");
+  voiceBtn.addEventListener("click", function () {
+    player.src = SILENT; player.play().catch(function () {}); // unlock audio on iPhone
+    setVoice(!voiceOn);
+  });
+
+  function speak(text) {
+    if (!voiceOn) return;
+    var lang = voiceLang || (/[¿¡ñáéíóú]|\b(usted|que|para|el|los|su)\b/i.test(text) ? "es" : currentLang);
+    fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text, lang: lang }) })
+      .then(function (res) { if (!res.ok) throw new Error(); return res.blob(); })
+      .then(function (b) { player.src = URL.createObjectURL(b); return player.play(); })
+      .catch(function () {});
+  }
+
+  if (window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    micBtn.classList.remove("hidden");
+    micBtn.addEventListener("click", function () {
+      if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+      if (busy) return;
+      stopAudio();
+      player.src = SILENT; player.play().catch(function () {}); // unlock audio on iPhone
+      setVoice(true);
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        chunks = [];
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+        recorder.onstop = function () {
+          clearTimeout(stopTimer);
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          micBtn.classList.remove("recording");
+          micBtn.setAttribute("aria-pressed", "false");
+          var type = (recorder.mimeType || "audio/webm").split(";")[0];
+          var blob = new Blob(chunks, { type: type });
+          if (!blob.size) { setStatus(""); return; }
+          setStatus(currentLang === "es" ? "Transcribiendo…" : "Transcribing…");
+          fetch("/api/transcribe", { method: "POST", headers: { "Content-Type": type }, body: blob })
+            .then(function (res) { return res.json().then(function (d) { if (!res.ok) throw new Error(); return d; }); })
+            .then(function (d) {
+              setStatus("");
+              if (!d.text) { setStatus(currentLang === "es" ? "No le escuché. Intente de nuevo." : "I didn't catch that. Try again."); return; }
+              voiceLang = d.lang;
+              send(d.text);
+            })
+            .catch(function () { setStatus(currentLang === "es" ? "La voz no está disponible. Escriba su pregunta." : "Voice isn't available right now. Please type your question."); });
+        };
+        recorder.start();
+        micBtn.classList.add("recording");
+        micBtn.setAttribute("aria-pressed", "true");
+        setStatus(currentLang === "es" ? "Escuchando… toque el micrófono para terminar." : "Listening… tap the mic when you're done.");
+        stopTimer = setTimeout(function () { if (recorder.state === "recording") recorder.stop(); }, 30000);
+      }).catch(function () {
+        setStatus(currentLang === "es" ? "Permita el micrófono para hablar." : "Please allow the microphone to talk.");
+      });
+    });
+  }
 })();
