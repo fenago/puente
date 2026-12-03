@@ -1,0 +1,17 @@
+{
+  "name": "puente-capital-site",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Puente Capital landing page with a Claude chat assistant, deployed on Netlify.",
+  "type": "module",
+  "scripts": {
+    "dev": "netlify dev",
+    "check": "node scripts/check-banned-words.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

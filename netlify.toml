@@ -1,0 +1,28 @@
+# Netlify configuration for the Puente Capital landing page.
+# The site is plain HTML/CSS/JS (no build step). The only server code is the
+# chat function in netlify/functions, which needs ANTHROPIC_API_KEY set in Netlify.
+
+[build]
+  publish = "site"
+  functions = "netlify/functions"
+  command = "echo 'Static site: nothing to build'"
+
+[functions]
+  node_bundler = "esbuild"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
